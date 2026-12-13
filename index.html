@@ -594,7 +594,8 @@ function renderProgres(){
 }
 
 /* ---------- Riwayat ---------- */
-var hPend='';
+var hPend='';var hUndo=[];
+function hSnap(l){hUndo.push({l:l,d:JSON.stringify(S.hist)});if(hUndo.length>20)hUndo.shift()}
 function hrCalc(r){var T=clampN(r.tuton),soal=+r.soal>0?+r.soal:50,kat=r.kat||'sedang';var benar=(r.benar===''||r.benar==null||isNaN(+r.benar))?'':Math.min(soal,Math.max(0,+r.benar));var fin=(T!==''&&benar!=='')?0.3*T+0.7*(benar/soal*100):null;return {fin:fin,g:fin!=null?gradeOf(fin,kat):null}}
 function hsIps(s){var sk=0,pt=0;(s.rows||[]).forEach(function(r){var x=hrCalc(r),k=+r.sks||0;if(x.g&&k>0){sk+=k;pt+=k*x.g[1]}});return {ips:sk?pt/sk:null,sks:sk,pt:pt}}
 function ipsTxt(v){return v==null?'-':v.toFixed(2).replace('.',',')}
@@ -619,21 +620,25 @@ function renderRiwayat(){
     var body='';
     s.rows.forEach(function(r){
       var x=hrCalc(r),ko='';KAT.forEach(function(k){ko+='<option value="'+k[0]+'"'+((r.kat||'sedang')===k[0]?' selected':'')+'>'+k[1]+'</option>'});
-      var k0=s.id+'|'+r.id;
-      body+='<tr><td class="cn"><input type="text" class="hname" data-hr="'+k0+'|name" value="'+esc(r.name)+'" placeholder="Nama mata kuliah" aria-label="Nama mata kuliah"></td>'
-       +'<td><input type="number" min="0" max="12" step="1" inputmode="numeric" data-hr="'+k0+'|sks" value="'+esc(r.sks)+'" aria-label="SKS"></td>'
-       +'<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-hr="'+k0+'|tuton" value="'+esc(r.tuton)+'" aria-label="Nilai tuton"></td>'
-       +'<td><input type="number" min="1" step="1" inputmode="numeric" data-hr="'+k0+'|soal" value="'+esc(r.soal)+'" aria-label="Jumlah soal UAS"></td>'
-       +'<td><input type="number" min="0" step="1" inputmode="numeric" data-hr="'+k0+'|benar" value="'+esc(r.benar)+'" aria-label="Soal benar"></td>'
-       +'<td><select data-hrsel="'+k0+'" aria-label="Tingkat kesulitan">'+ko+'</select></td>'
+      var k0=s.id+'|'+r.id,dis=s.done?' disabled':'';
+      body+='<tr><td class="cn"><input type="text" class="hname" data-hr="'+k0+'|name" value="'+esc(r.name)+'" placeholder="Nama mata kuliah" aria-label="Nama mata kuliah"'+dis+'></td>'
+       +'<td><input type="number" min="0" max="12" step="1" inputmode="numeric" data-hr="'+k0+'|sks" value="'+esc(r.sks)+'" aria-label="SKS"'+dis+'></td>'
+       +'<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-hr="'+k0+'|tuton" value="'+esc(r.tuton)+'" aria-label="Nilai tuton"'+dis+'></td>'
+       +'<td><input type="number" min="1" step="1" inputmode="numeric" data-hr="'+k0+'|soal" value="'+esc(r.soal)+'" aria-label="Jumlah soal UAS"'+dis+'></td>'
+       +'<td><input type="number" min="0" max="'+esc(+r.soal>0?r.soal:'')+'" step="1" inputmode="numeric" data-hr="'+k0+'|benar" value="'+esc(r.benar)+'" aria-label="Soal benar (maksimal sama dengan jumlah soal)"'+dis+'></td>'
+       +'<td><select data-hrsel="'+k0+'" aria-label="Tingkat kesulitan"'+dis+'>'+ko+'</select></td>'
        +'<td class="av" id="hr-fin-'+r.id+'">'+(x.fin==null?'-':f1(x.fin))+'</td>'
        +'<td class="av gl '+(x.g?hStat(x.g):'')+'" id="hr-gl-'+r.id+'">'+(x.g?x.g[0]:'-')+'</td>'
-       +'<td><button class="btn small danger" data-act="hrdel" data-s="'+s.id+'" data-r="'+r.id+'" aria-label="Hapus baris">×</button></td></tr>';
+       +'<td>'+(s.done?'':'<button class="btn small danger" data-act="hrdel" data-s="'+s.id+'" data-r="'+r.id+'" aria-label="Hapus baris">×</button>')+'</td></tr>';
     });
     var dk='del'+s.id,ik='imp'+s.id;
-    h+='<div class="card stack"><div class="row" style="justify-content:space-between"><input type="text" class="hsname" data-hs="'+s.id+'" value="'+esc(s.name)+'" aria-label="Nama semester"><span class="pill c" id="hs-ips-'+s.id+'">IPS '+ipsTxt(hsIps(s).ips)+'</span></div>'
+    h+='<div class="card stack"><div class="row" style="justify-content:space-between"><input type="text" class="hsname" data-hs="'+s.id+'" value="'+esc(s.name)+'" aria-label="Nama semester"'+(s.done?' disabled':'')+'><span class="pill c" id="hs-ips-'+s.id+'">IPS '+ipsTxt(hsIps(s).ips)+'</span></div>'
      +'<div class="tbl-wrap"><table class="gtbl"><thead><tr><th class="cn hdis">Mata kuliah</th><th class="hdis">SKS</th><th class="hdis">Tuton</th><th class="hab">Jml soal</th><th class="hab">Benar</th><th class="hab">Kesulitan</th><th class="hav">Nilai akhir</th><th class="hav">Huruf</th><th class="hav"></th></tr></thead><tbody>'+body+'</tbody></table></div>'
-     +'<div class="row"><button class="btn small" data-act="hrow" data-s="'+s.id+'">Tambah mata kuliah</button><button class="btn small" data-act="himp" data-s="'+s.id+'">'+(hPend===ik?'Yakin? Isi tabel diganti':'Ambil dari tab Nilai akhir')+'</button><button class="btn small danger" data-act="hdel" data-s="'+s.id+'">'+(hPend===dk?'Yakin hapus?':'Hapus semester')+'</button></div></div>';
+     +(s.done
+       ?'<div class="row"><span class="pill good">Terkunci \u00B7 aman dari salah pencet</span><button class="btn small" data-act="hunlock" data-s="'+s.id+'">Buka kunci</button></div>'
+       :'<div class="row"><button class="btn small" data-act="hrow" data-s="'+s.id+'">Tambah mata kuliah</button><button class="btn small" data-act="himp" data-s="'+s.id+'">'+(hPend===ik?'Yakin? Isi tabel diganti':'Ambil dari tab Nilai akhir')+'</button><button class="btn small danger" data-act="hdel" data-s="'+s.id+'">'+(hPend===dk?'Yakin hapus?':'Hapus semester')+'</button></div>'
+        +'<div class="row"><button class="btn small primary" data-act="hlock" data-s="'+s.id+'">Selesai, kunci semester</button>'+(hUndo.length?'<button class="btn small" data-act="hundo">\u21A9 Urungkan: '+esc(hUndo[hUndo.length-1].l)+'</button>':'')+'</div>')
+     +'</div>';
   });
   h+='<div><button class="btn primary" data-act="hadd">Tambah semester</button></div>';
   el.innerHTML='<div class="stack" style="gap:16px">'+h+'</div>';
@@ -981,11 +986,14 @@ document.addEventListener('click',function(e){
   if(b){
     var act=b.dataset.act,c=C(b.dataset.c);
     if(act==='gotab'){go(b.dataset.tab)}
-    else if(act==='hadd'){S.hist.push({id:uid(),name:'Semester '+(S.hist.length+1),rows:[]});save();renderRiwayat()}
-    else if(act==='hrow'){var hs=hFind(b.dataset.s).s;if(hs){hs.rows.push({id:uid(),name:'',sks:'',tuton:'',soal:50,benar:'',kat:'sedang'});save();renderRiwayat()}}
-    else if(act==='hrdel'){var hs2=hFind(b.dataset.s).s;if(hs2){hs2.rows=hs2.rows.filter(function(y){return String(y.id)!==b.dataset.r});save();renderRiwayat()}}
-    else if(act==='hdel'){var dk='del'+b.dataset.s;if(hPend===dk){S.hist=S.hist.filter(function(x){return String(x.id)!==b.dataset.s});hPend='';save();renderRiwayat()}else{hPend=dk;renderRiwayat()}}
-    else if(act==='himp'){var ik='imp'+b.dataset.s,hs3=hFind(b.dataset.s).s;if(hs3){if(hPend===ik){hs3.rows=S.courses.map(function(c9){var q=finCalc(c9),fo=(S.final&&S.final[c9.id])||{};return {id:uid(),name:c9.name,sks:c9.sks,tuton:q.T==null?'':Math.round(q.T*10)/10,soal:q.soal,benar:fo.benar==null?'':fo.benar,kat:q.kat}});hPend='';save();renderRiwayat();toast('Isi diambil dari tab Nilai akhir')}else{hPend=ik;renderRiwayat()}}}
+    else if(act==='hlock'){var hl=hFind(b.dataset.s).s;if(hl){hl.done=true;hPend='';save();renderRiwayat();toast('Semester dikunci. Tidak bisa terhapus atau berubah tidak sengaja.')}}
+    else if(act==='hunlock'){var hu=hFind(b.dataset.s).s;if(hu){hu.done=false;save();renderRiwayat();toast('Kunci dibuka.')}}
+    else if(act==='hundo'){var u=hUndo.pop();if(u){S.hist=JSON.parse(u.d);hPend='';save();renderRiwayat();toast('Dibatalkan: '+u.l)}}
+    else if(act==='hadd'){hSnap('tambah semester');S.hist.push({id:uid(),name:'Semester '+(S.hist.length+1),rows:[]});save();renderRiwayat()}
+    else if(act==='hrow'){var hs=hFind(b.dataset.s).s;if(hs&&!hs.done){hSnap('tambah mata kuliah');hs.rows.push({id:uid(),name:'',sks:'',tuton:'',soal:50,benar:'',kat:'sedang'});save();renderRiwayat()}}
+    else if(act==='hrdel'){var hs2=hFind(b.dataset.s).s;if(hs2&&!hs2.done){hSnap('hapus mata kuliah');hs2.rows=hs2.rows.filter(function(y){return String(y.id)!==b.dataset.r});save();renderRiwayat()}}
+    else if(act==='hdel'){var dk='del'+b.dataset.s;if(hPend===dk){hSnap('hapus semester');S.hist=S.hist.filter(function(x){return String(x.id)!==b.dataset.s});hPend='';save();renderRiwayat()}else{hPend=dk;renderRiwayat()}}
+    else if(act==='himp'){var ik='imp'+b.dataset.s,hs3=hFind(b.dataset.s).s;if(hs3&&!hs3.done){if(hPend===ik){hSnap('ambil dari Nilai akhir');hs3.rows=S.courses.map(function(c9){var q=finCalc(c9),fo=(S.final&&S.final[c9.id])||{};return {id:uid(),name:c9.name,sks:c9.sks,tuton:q.T==null?'':Math.round(q.T*10)/10,soal:q.soal,benar:fo.benar==null?'':fo.benar,kat:q.kat}});hPend='';save();renderRiwayat();toast('Isi diambil dari tab Nilai akhir')}else{hPend=ik;renderRiwayat()}}}
     else if(act==='rvdone'&&c){var rm=c.modules[+b.dataset.i];if(rm){rm.rv=(+rm.rv||0)+1;save();renderHome();toast('Tercatat. Pengulangan berikutnya sudah dijadwalkan.')}}
     else if(act==='opencourse'&&c){openSet[c.id]=true;renderCourses();go('matkul');var d=document.querySelector('details.course[data-c="'+c.id+'"]');if(d)d.scrollIntoView({block:'start'})}
     else if(act==='addmod'&&c){c.modules.push({name:'Modul '+(c.modules.length+1),belajar:false,mock:false});save();openSet[c.id]=true;renderCourses();renderHome();renderPrompt()}
@@ -1051,6 +1059,7 @@ document.addEventListener('change',function(e){
   if(id==='tt-ses'){var jn0=$('#tt-jenis').value;$('#tt-jenis').innerHTML=jenisOpts(t.value);$('#tt-jenis').value=jn0;syncForm();return}
   if(id==='tt-course'||id==='tt-jenis'){syncForm();return}
   if(id==='pg-wt'){S.weekTarget=+t.value>0?+t.value:10;save();renderProgres();return}
+  if(t.dataset&&t.dataset.hr&&t.dataset.hr.split('|')[2]==='soal'){var cq=t.dataset.hr.split('|'),cf=hFind(cq[0],cq[1]);if(cf.r&&+cf.r.soal>0&&cf.r.benar!==''&&+cf.r.benar>+cf.r.soal){cf.r.benar=String(cf.r.soal);var bi=document.querySelector('[data-hr="'+cq[0]+'|'+cq[1]+'|benar"]');if(bi)bi.value=cf.r.benar;save();hUpdate(cq[0],cq[1]);toast('Soal benar disesuaikan agar tidak melebihi jumlah soal.')}var bm=document.querySelector('[data-hr="'+cq[0]+'|'+cq[1]+'|benar"]');if(bm&&+t.value>0)bm.max=t.value}
   if(t.dataset&&t.dataset.hrsel){var hq=t.dataset.hrsel.split('|'),hf=hFind(hq[0],hq[1]);if(hf.r){hf.r.kat=t.value;save();hUpdate(hq[0],hq[1])}return}
   if(id==='fn-tl'){S.tgtLetter=t.value;save();renderFinal();return}
   if(t.dataset&&t.dataset.fnsel){var fk=C(t.dataset.fnsel);if(fk){S.final=S.final||{};(S.final[fk.id]=S.final[fk.id]||{}).kat=t.value;save();updateFinalRow(fk)}return}
@@ -1060,8 +1069,12 @@ document.addEventListener('input',function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.optutor){S.profile.tutor=t.value;save();refreshOpen();return}
   if(t.dataset&&t.dataset.op){S.profile[t.dataset.op]=t.value;save();refreshOpen();return}
-  if(t.dataset&&t.dataset.fn){var fq=t.dataset.fn.split('|'),fc=C(fq[0]);if(fc){S.final=S.final||{};var fo=S.final[fc.id]=S.final[fc.id]||{};fo[fq[1]]=t.value;save();updateFinalRow(fc)}return}
-  if(t.dataset&&t.dataset.hr){var hr=t.dataset.hr.split('|'),hg=hFind(hr[0],hr[1]);if(hg.r){hg.r[hr[2]]=t.value;save();hUpdate(hr[0],hr[1])}return}
+  if(t.dataset&&t.dataset.fn){var fq=t.dataset.fn.split('|'),fc=C(fq[0]);if(fc){S.final=S.final||{};var fo=S.final[fc.id]=S.final[fc.id]||{};fo[fq[1]]=t.value;
+    if(fq[1]==='benar'&&t.value!==''){var so2=finCalc(fc).soal;if(+t.value<0){fo.benar='0';t.value='0'}else if(so2>0&&+t.value>so2){fo.benar=String(so2);t.value=String(so2);toast('Soal benar tidak boleh melebihi jumlah soal ('+so2+').')}}
+    save();updateFinalRow(fc)}return}
+  if(t.dataset&&t.dataset.hr){var hr=t.dataset.hr.split('|'),hg=hFind(hr[0],hr[1]);if(hg.r&&!hg.s.done){hg.r[hr[2]]=t.value;
+    if(hr[2]==='benar'&&t.value!==''){var so=+hg.r.soal;if(+t.value<0){hg.r.benar='0';t.value='0'}else if(so>0&&+t.value>so){hg.r.benar=String(so);t.value=String(so);toast('Soal benar tidak boleh melebihi jumlah soal ('+so+').')}}
+    save();hUpdate(hr[0],hr[1])}return}
   if(t.dataset&&t.dataset.hs){var hn=hFind(t.dataset.hs).s;if(hn){hn.name=t.value;save();var sm2=document.getElementById('h-sum');if(sm2)sm2.innerHTML=hSumHtml()}return}
   if(!t.dataset||!t.dataset.pf)return;
   var p=PR(t.dataset.pid);if(!p)return;
